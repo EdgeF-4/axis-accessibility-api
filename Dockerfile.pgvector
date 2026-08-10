@@ -1,0 +1,55 @@
+# AXIS database image.
+#
+# The common pgvector image is Debian-based and carried known OS findings at
+# the time this image was defined. This build keeps the same PostgreSQL major
+# and current pgvector release on a pinned Alpine base, while omitting build
+# tools from the runtime image.
+
+FROM alpine:3.24@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b AS builder
+
+ARG PGVECTOR_VERSION=0.8.6
+ARG PGVECTOR_SHA256=10bf9938906e5d643bbc4a7eea104b6f57ba4898e5b76b20e60484ea1d5a7f8f
+
+WORKDIR /build
+
+COPY docker/pg_config16 /usr/local/bin/pg_config16
+
+RUN apk add --no-cache \
+      build-base=0.5-r4 \
+      curl=8.21.0-r0 \
+      postgresql16-dev=16.14-r0 \
+ && curl --fail --show-error --silent --location \
+      --output pgvector.tar.gz \
+      "https://codeload.github.com/pgvector/pgvector/tar.gz/refs/tags/v${PGVECTOR_VERSION}" \
+ && echo "${PGVECTOR_SHA256}  pgvector.tar.gz" | sha256sum -c - \
+ && tar --extract --gzip --file pgvector.tar.gz --strip-components=1 \
+ && make PG_CONFIG=/usr/local/bin/pg_config16 OPTFLAGS="" \
+ && make PG_CONFIG=/usr/local/bin/pg_config16 DESTDIR=/install install
+
+FROM alpine:3.24@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b AS runtime
+
+RUN apk add --no-cache \
+      postgresql16=16.14-r0 \
+      postgresql16-client=16.14-r0 \
+      postgresql16-contrib=16.14-r0 \
+ && sed -i 's/^postgres:x:70:70:/postgres:x:999:999:/' /etc/passwd \
+ && sed -i \
+      -e 's/^postgres:x:70:/postgres-alpine:x:70:/' \
+      -e 's/^ping:x:999:/postgres:x:999:/' \
+      /etc/group \
+ && install -d -m 0700 -o postgres -g postgres /var/lib/postgresql/data \
+ && install -d -m 0775 -o postgres -g postgres /run/postgresql
+
+COPY --from=builder /install/ /
+COPY docker/postgres-entrypoint.sh /usr/local/bin/postgres-entrypoint
+
+ENV PGDATA=/var/lib/postgresql/data
+
+VOLUME ["/var/lib/postgresql/data"]
+
+USER postgres
+
+EXPOSE 5432
+
+ENTRYPOINT ["/usr/local/bin/postgres-entrypoint"]
+CMD ["postgres"]

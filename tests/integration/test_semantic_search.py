@@ -1,9 +1,4 @@
-"""Semantic search endpoint + embedding stage end-to-end.
-
-We use :class:`FakeEmbedder` so vectors are deterministic. The HNSW index
-on ``datapoints.embedding`` (migration 0003) is exercised by the
-``<=>`` cosine-distance operator inside ``semantic_search_venues``.
-"""
+"""Lexical vector search endpoint and embedding stage end to end."""
 
 from __future__ import annotations
 
@@ -119,6 +114,47 @@ async def test_pipeline_writes_embeddings(client: AsyncClient) -> None:
         ).scalar_one()
         assert dp.embedding is not None
         assert len(dp.embedding) == 384
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_reingestion_rebuilds_invalidated_venue_vectors(client: AsyncClient) -> None:
+    from axis.db.base import get_session_factory
+
+    venue_id = await _ingest("embed_rebuild", attr_key="step_free_entrance", value=True)
+    async with get_session_factory()() as session:
+        datapoint = (
+            await session.execute(select(Datapoint).where(Datapoint.venue_id == venue_id))
+        ).scalar_one()
+        datapoint.embedding = None
+        job, _ = await submit_ingestion(
+            session,
+            venue_id=venue_id,
+            idempotency_key=f"rebuild-{new_id()}",
+            payload={"text": "claim step_free_entrance", "source_url": None},
+        )
+        await session.commit()
+
+    extractor = FakeExtractor(
+        responses={
+            "claim": [
+                CandidateDatapoint(
+                    attribute_key="step_free_entrance",
+                    value=True,
+                    confidence=0.95,
+                )
+            ]
+        }
+    )
+    summary = await run_ingestion_job(job.id, provider=extractor)
+    assert summary["persisted"] == 0
+    assert summary["embedded"] == 1
+
+    async with get_session_factory()() as session:
+        rebuilt = (
+            await session.execute(select(Datapoint).where(Datapoint.venue_id == venue_id))
+        ).scalar_one()
+        assert rebuilt.embedding is not None
 
 
 @pytest.mark.integration

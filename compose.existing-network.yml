@@ -1,0 +1,7 @@
+# Recovery override for Docker hosts whose default address pools are full.
+# The chosen network must already exist and must not carry services named
+# db or redis from another running stack.
+networks:
+  default:
+    external: true
+    name: ${AXIS_EXISTING_NETWORK:?set AXIS_EXISTING_NETWORK as shown in README}

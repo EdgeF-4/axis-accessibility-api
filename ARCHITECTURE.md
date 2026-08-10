@@ -1,3 +1,69 @@
+# AXIS verified reference architecture
+
+## Status
+
+This document describes the runtime that is exercised by the local
+walkthrough and test suite. Earlier target architecture is retained below as
+historical context, but it is not a statement of current capability.
+
+## Runtime boundary
+
+The reference deployment has four long-running boundaries:
+
+1. A loopback-bound HTTP API authenticates requests and commits job records.
+2. Redis carries durable queue messages to a worker.
+3. The worker extracts bounded accessibility phrases and persists candidates,
+   review items, reconciled datapoints, and failure records in Postgres.
+4. Postgres serves venue reads, full-text search, and lexical vector ranking.
+
+The one-shot bootstrap applies migrations and seeds roles, taxonomy data, and
+an optional local walkthrough user. Postgres and Redis have no host ports in
+the supplied Compose deployment.
+
+## Verified data flow
+
+1. A caller obtains a token and creates a venue.
+2. `POST /venues/{venue_id}/ingest` validates the request, commits a job, and
+   enqueues its identifier. Broker failure is returned as a retryable 503.
+3. The worker uses the deterministic demo extractor by default. It recognizes
+   eight affirmative accessibility phrases and rejects simple negations.
+4. Reconciliation applies source precedence and routes uncertain candidates
+   to review. Every stored fact retains evidence, provenance, and confidence.
+5. Full-text search and the compatibility path named `semantic` rank stored
+   facts. The latter uses normalized feature hashing, so it is lexical rather
+   than semantic inference.
+
+Idempotency is scoped to a venue. Reusing a key for the same venue returns the
+existing job; using the same key for another venue creates a separate job.
+
+## Extension boundaries
+
+Extractor and embedding interfaces remain replaceable. An external extraction
+adapter exists and is stub-tested, but the default worker does not select it.
+The current reference runtime does not load a language model or a local
+inference model.
+
+## Security and operations
+
+The supplied containers run without root, drop Linux capabilities, use a
+read-only root filesystem where applicable, and bind the API to loopback.
+Secrets are supplied at runtime. Request identifiers and bounded route labels
+support local tracing and metrics.
+
+This is not a production deployment guide. TLS, backups, key rotation,
+multi-instance coordination, abuse controls, data retention, and a complete
+identity lifecycle remain the deployer's responsibility.
+
+## Decision records
+
+[ADR-0005](docs/adr/0005-verified-reference-mode.md) records the verified
+reference mode and supersedes runtime claims in ADR-0003 and ADR-0004. Older
+records explain earlier design intent and must not be read as current runtime
+evidence.
+
+<!-- Historical target architecture retained for provenance. It is not a
+current capability statement.
+
 # AXIS — Architecture
 
 > **Status:** authoritative — every component in this repo MUST trace back to a
@@ -624,3 +690,5 @@ read. Anything that falls short is fixed before it lands.
 *This document is updated before code that contradicts it lands. If you
 find a divergence, treat the document as authoritative and open an ADR or
 a PR that updates it.*
+
+-->

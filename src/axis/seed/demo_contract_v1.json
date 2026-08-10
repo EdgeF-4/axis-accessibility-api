@@ -1,0 +1,74 @@
+{
+  "contract_version": "1.0.0",
+  "cases": [
+    {
+      "id": "all-supported-phrases",
+      "text": "Step-free entrance. Roll-in shower. Fold-down seat. Accessible parking. Hearing loop. Braille signage. Visual fire alarm. Guide dogs welcome.",
+      "expected": [
+        "step_free_entrance",
+        "roll_in_shower",
+        "shower_seat",
+        "accessible_parking",
+        "hearing_loop",
+        "braille_signage",
+        "visual_fire_alarm",
+        "guide_dog_welcome"
+      ]
+    },
+    {
+      "id": "hyphen-and-space-variants",
+      "text": "Step free entrance, roll in shower, and shower seat.",
+      "expected": ["step_free_entrance", "roll_in_shower", "shower_seat"]
+    },
+    {
+      "id": "negated-step-free",
+      "text": "There is no step-free entrance.",
+      "expected": []
+    },
+    {
+      "id": "negated-roll-in",
+      "text": "The bathroom does not have a roll-in shower.",
+      "expected": []
+    },
+    {
+      "id": "negated-shower-seat",
+      "text": "The shower seat is not available.",
+      "expected": []
+    },
+    {
+      "id": "negated-parking",
+      "text": "The venue is without accessible parking.",
+      "expected": []
+    },
+    {
+      "id": "negated-loop",
+      "text": "Reception has no hearing loop.",
+      "expected": []
+    },
+    {
+      "id": "negated-braille",
+      "text": "The building lacks braille signage.",
+      "expected": []
+    },
+    {
+      "id": "negated-alarm",
+      "text": "A visual fire alarm is missing.",
+      "expected": []
+    },
+    {
+      "id": "unsupported-paraphrase",
+      "text": "The entrance has no steps and the bathroom is spacious.",
+      "expected": []
+    },
+    {
+      "id": "negation-does-not-cross-sentence",
+      "text": "No stairs are mentioned. A step-free entrance is available.",
+      "expected": ["step_free_entrance"]
+    },
+    {
+      "id": "taxonomy-language-does-not-create-facts",
+      "text": "Ask us about hearing access, parking, and bathroom access.",
+      "expected": []
+    }
+  ]
+}

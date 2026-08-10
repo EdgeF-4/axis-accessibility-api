@@ -54,10 +54,14 @@ class CircuitBreaker:
                 self._state = _State.HALF_OPEN
                 self._half_open_in_flight = False
             else:
-                raise CircuitOpenError("circuit open; cooling down")
+                raise CircuitOpenError(
+                    "circuit open; cooling down. Next: retry after the configured cooldown."
+                )
         if self._state is _State.HALF_OPEN:
             if self._half_open_in_flight:
-                raise CircuitOpenError("circuit half-open; probe already in flight")
+                raise CircuitOpenError(
+                    "circuit half-open; probe already in flight. Next: wait for that probe, then retry."
+                )
             self._half_open_in_flight = True
 
     def on_success(self) -> None:

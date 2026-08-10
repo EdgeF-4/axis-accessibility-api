@@ -14,6 +14,7 @@ from axis.api.v1.deps import DBSession, require_scope
 from axis.db.models import DLQEntry, IngestionJob, Venue
 from axis.db.models.enums import JobStatus
 from axis.ingestion.idempotency import IdempotencyConflictError, submit_ingestion
+from axis.ingestion.queue import QueueUnavailableError, enqueue_ingestion
 
 router = APIRouter(tags=["ingestion"])
 
@@ -102,6 +103,19 @@ async def submit_ingest(
     except IdempotencyConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
+    # Make the job visible before the worker can dequeue it. If the broker is
+    # unavailable, the durable QUEUED row lets the caller retry the same key.
+    await session.commit()
+    if job.status is JobStatus.QUEUED:
+        try:
+            await enqueue_ingestion(job.id)
+        except QueueUnavailableError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=str(exc),
+                headers={"Retry-After": "2"},
+            ) from exc
+
     return IngestAccepted(job_id=job.id, status=job.status, created=created)
 
 
@@ -117,6 +131,15 @@ async def get_job(job_id: UUID, session: DBSession) -> JobStatusOut:
     dlq = (
         await session.execute(select(DLQEntry.id).where(DLQEntry.job_id == job_id))
     ).scalar_one_or_none()
+    public_error = None
+    if job.error:
+        if dlq is not None:
+            next_step = (
+                f"fix the worker or provider condition, then POST /api/v1/dlq/{job_id}/replay"
+            )
+        else:
+            next_step = f"check this job again, then inspect worker logs if job {job_id} stops"
+        public_error = f"{job.error.rstrip('.')}. Next: {next_step}."
     return JobStatusOut(
         id=job.id,
         status=job.status,
@@ -125,7 +148,7 @@ async def get_job(job_id: UUID, session: DBSession) -> JobStatusOut:
         created_at=job.created_at,
         started_at=job.started_at,
         finished_at=job.finished_at,
-        error=job.error,
+        error=public_error,
         result=job.result,
         dlq_present=dlq is not None,
     )

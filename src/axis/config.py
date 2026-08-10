@@ -12,9 +12,9 @@ cache and re-instantiating.
 from __future__ import annotations
 
 import functools
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # --- runtime ---
     env: Literal["development", "staging", "production"] = "development"
     log_level: str = "INFO"
-    host: str = "0.0.0.0"  # noqa: S104 -- container bind address; controlled at compose
+    host: str = "127.0.0.1"
     port: int = 8000
 
     # --- database ---
@@ -61,6 +61,10 @@ class Settings(BaseSettings):
     extraction_persist_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
     extraction_review_threshold: float = Field(default=0.50, ge=0.0, le=1.0)
 
+    # --- optional local walkthrough user ---
+    demo_user_email: str = ""
+    demo_user_password: SecretStr = Field(default=SecretStr(""))
+
     # --- ingestion resilience ---
     ingest_max_attempts: int = Field(default=5, ge=1)
     ingest_backoff_base_seconds: float = Field(default=2.0, gt=0)
@@ -80,6 +84,16 @@ class Settings(BaseSettings):
 
     # --- partner api keys ---
     partner_key_prefix_len: int = Field(default=8, ge=4, le=16)
+
+    @model_validator(mode="after")
+    def reject_weak_production_signing_material(self) -> Self:
+        """Fail closed when a production process lacks signing material."""
+        if self.env == "production" and len(self.jwt_secret.get_secret_value()) < 32:
+            raise ValueError(
+                "production AXIS_JWT_SECRET must contain at least 32 characters. "
+                "Next: set a generated AXIS_JWT_SECRET in the runtime secret store."
+            )
+        return self
 
 
 @functools.lru_cache(maxsize=1)

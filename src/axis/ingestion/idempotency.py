@@ -14,6 +14,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from axis.db.models import IngestionJob
 from axis.db.models.enums import JobStatus
@@ -53,26 +54,42 @@ async def submit_ingestion(
         "payload": payload,
     }
 
-    existing = (
+    job_id = new_id()
+    inserted_id = (
         await session.execute(
-            select(IngestionJob).where(IngestionJob.idempotency_key == idempotency_key)
+            insert(IngestionJob)
+            .values(
+                id=job_id,
+                venue_id=venue_id,
+                idempotency_key=idempotency_key,
+                status=JobStatus.QUEUED,
+                input=payload_with_meta,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[IngestionJob.venue_id, IngestionJob.idempotency_key]
+            )
+            .returning(IngestionJob.id)
         )
     ).scalar_one_or_none()
 
-    if existing is not None:
-        if existing.input.get("payload_hash") != payload_with_meta["payload_hash"]:
-            raise IdempotencyConflictError(
-                f"idempotency_key {idempotency_key!r} reused with a different payload"
-            )
-        return existing, False
+    if inserted_id is not None:
+        created_job = await session.get(IngestionJob, inserted_id)
+        if created_job is None:  # pragma: no cover - database contract guard
+            raise RuntimeError("inserted ingestion job could not be loaded")
+        return created_job, True
 
-    job = IngestionJob(
-        id=new_id(),
-        venue_id=venue_id,
-        idempotency_key=idempotency_key,
-        status=JobStatus.QUEUED,
-        input=payload_with_meta,
-    )
-    session.add(job)
-    await session.flush()
-    return job, True
+    existing = (
+        await session.execute(
+            select(IngestionJob).where(
+                IngestionJob.venue_id == venue_id,
+                IngestionJob.idempotency_key == idempotency_key,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is None:  # pragma: no cover - conflict row must be visible
+        raise RuntimeError("conflicting ingestion job could not be loaded")
+    if existing.input.get("payload_hash") != payload_with_meta["payload_hash"]:
+        raise IdempotencyConflictError(
+            f"idempotency_key {idempotency_key!r} reused with a different payload"
+        )
+    return existing, False

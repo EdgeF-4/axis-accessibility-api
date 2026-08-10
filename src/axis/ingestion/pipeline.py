@@ -24,8 +24,8 @@ from axis.db.models import (
     TaxonomyVersion,
 )
 from axis.db.models.enums import JobStatus
-from axis.embeddings.fake import FakeEmbedder
-from axis.extraction.fake import FakeExtractor
+from axis.embeddings.factory import get_default_embedder
+from axis.extraction.demo import DemoExtractor
 from axis.extraction.provider import (
     ExtractorProvider,
     TaxonomyAttributeSpec,
@@ -33,7 +33,7 @@ from axis.extraction.provider import (
 )
 from axis.ids import new_id
 from axis.ingestion.circuit import CircuitBreaker, CircuitOpenError
-from axis.ingestion.embedding import embed_job_datapoints
+from axis.ingestion.embedding import embed_venue_datapoints
 from axis.ingestion.persist import persist_extraction
 from axis.ingestion.retry import RetryableProviderError, with_retry
 
@@ -102,8 +102,8 @@ async def run_ingestion_job(
     ``reviewed`` / ``dropped`` / ``conflicts`` / ``unknown`` / ``embedded``).
     """
     s = get_settings()
-    provider = provider or FakeExtractor()
-    embedder = embedder or FakeEmbedder()
+    provider = provider or DemoExtractor()
+    embedder = embedder or get_default_embedder()
     breaker = breaker or get_default_breaker()
 
     # --- Stage 0: lift the job into RUNNING, capture inputs --------------------
@@ -175,7 +175,11 @@ async def run_ingestion_job(
     # --- Stage 6: embed (separate session so a stage-6 failure does not
     # roll back the persisted datapoints).
     async with session_scope() as session:
-        embedded = await embed_job_datapoints(session, job_id=job_id, provider=embedder)
+        embedded = await embed_venue_datapoints(
+            session,
+            venue_id=venue_id,
+            provider=embedder,
+        )
     summary["embedded"] = embedded
 
     async with session_scope() as session:

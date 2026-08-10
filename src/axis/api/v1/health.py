@@ -41,12 +41,16 @@ async def readiness(session: DBSession) -> JSONResponse:
             await session.execute(text("SELECT version_num FROM alembic_version"))
         ).scalar_one_or_none()
         if head is None:
-            checks["db"] = "unmigrated"
+            checks["db"] = (
+                "unmigrated. Next: inspect the migrate service and rerun docker compose up."
+            )
             ok = False
         else:
             checks["db"] = f"ok (alembic={head})"
     except Exception as exc:
-        checks["db"] = f"down: {exc.__class__.__name__}"
+        checks["db"] = (
+            f"down: {exc.__class__.__name__}. Next: verify AXIS_DB_DSN and start Postgres."
+        )
         ok = False
 
     # --- Redis ping (optional path; many local dev runs have no broker yet) ---
@@ -54,12 +58,16 @@ async def readiness(session: DBSession) -> JSONResponse:
         client = aioredis.from_url(get_settings().redis_url)  # type: ignore[no-untyped-call]
         try:
             pong = await client.ping()
-            checks["redis"] = "ok" if pong else "no pong"
+            checks["redis"] = (
+                "ok" if pong else "no pong. Next: inspect Redis health and restart it."
+            )
             ok = ok and bool(pong)
         finally:
             await client.aclose()
     except Exception as exc:
-        checks["redis"] = f"down: {exc.__class__.__name__}"
+        checks["redis"] = (
+            f"down: {exc.__class__.__name__}. Next: verify AXIS_REDIS_URL and start Redis."
+        )
         ok = False
 
     payload = {"status": "ok" if ok else "degraded", "checks": checks}

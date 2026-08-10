@@ -32,18 +32,26 @@ from axis.ids import new_id
 class IngestionJob(Base, TimestampMixin):
     """One unit of AI-ingestion work.
 
-    The ``idempotency_key`` is UNIQUE; re-POSTing the same key returns the
-    existing job rather than enqueueing twice (ARCHITECTURE.md §4.2).
+    The ``idempotency_key`` is unique per venue; re-POSTing the same key to
+    that venue returns the existing job rather than enqueueing twice.
     """
 
     __tablename__ = "ingestion_jobs"
-    __table_args__ = (Index("ix_ingestion_jobs_status", "status"),)
+    __table_args__ = (
+        Index("ix_ingestion_jobs_status", "status"),
+        Index(
+            "uq_ingestion_jobs_venue_id_idempotency_key",
+            "venue_id",
+            "idempotency_key",
+            unique=True,
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     venue_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("venues.id", ondelete="CASCADE"), index=True
     )
-    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[JobStatus] = mapped_column(
         SAEnum(
             JobStatus,

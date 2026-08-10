@@ -32,6 +32,12 @@ if TYPE_CHECKING:
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = PROJECT_ROOT / "alembic.ini"
 
+# Keep signing-library diagnostics meaningful without using real material.
+os.environ.setdefault(
+    "AXIS_JWT_SECRET",
+    "tests-only-not-a-secret-signing-material-0001",
+)
+
 
 def _docker_available() -> bool:
     if shutil.which("docker") is None:
@@ -70,9 +76,17 @@ def postgres_url() -> Iterator[str]:
         pytest.skip("Docker not available; integration tests require pgvector container")
 
     # Import inside the fixture so the unit-test path does not need testcontainers.
-    from testcontainers.postgres import PostgresContainer
+    from testcontainers.community.postgres import PostgresContainer
+    from testcontainers.core.image import DockerImage
 
-    container = PostgresContainer("pgvector/pgvector:pg16", driver="asyncpg")
+    image_tag = "axis-pgvector-test:0.8.6-pg16-alpine"
+    DockerImage(
+        path=PROJECT_ROOT,
+        dockerfile_path="Dockerfile.pgvector",
+        tag=image_tag,
+        clean_up=False,
+    ).build()
+    container = PostgresContainer(image_tag, driver="asyncpg")
     container.start()
     try:
         yield container.get_connection_url()

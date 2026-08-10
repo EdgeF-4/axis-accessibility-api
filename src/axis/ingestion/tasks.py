@@ -14,6 +14,8 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from arq.connections import RedisSettings
+
 from axis.config import get_settings
 from axis.ingestion.pipeline import run_ingestion_job
 
@@ -29,7 +31,4 @@ class WorkerSettings:
     functions = (run_ingestion,)
     max_jobs = 4
     job_timeout = 300  # seconds; a single extraction must complete under this
-
-    @staticmethod
-    def get_redis_settings() -> dict[str, object]:
-        return {"url": get_settings().redis_url}
+    redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

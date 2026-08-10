@@ -147,4 +147,4 @@ async def revoke_family(session: AsyncSession, family_id: UUID) -> int:
     await session.flush()
     # session.execute() is typed Result[Any]; a DML statement yields a
     # CursorResult at runtime, which is where rowcount lives.
-    return int(cast(CursorResult[Any], result).rowcount or 0)
+    return int(cast("CursorResult[Any]", result).rowcount or 0)

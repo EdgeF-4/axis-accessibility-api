@@ -9,6 +9,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from axis import __version__
+from axis.api.errors import install_error_handlers
 from axis.api.v1 import router as v1_router
 from axis.config import get_settings
 from axis.observability.logging import configure_logging
@@ -25,16 +26,17 @@ def create_app() -> FastAPI:
     configure_tracing(settings)
 
     app = FastAPI(
-        title="AXIS — Accessibility Intelligence API",
+        title="AXIS Accessibility Fact Contract API",
         version=__version__,
         description=(
-            "Structured accessibility data + AI extraction for the physical "
+            "A self-hosted reference contract for typed accessibility facts in the physical "
             "world. See https://github.com/EdgeF-4/axis-accessibility-api."
         ),
         docs_url="/docs" if settings.env != "production" else None,
         redoc_url="/redoc" if settings.env != "production" else None,
         openapi_url="/openapi.json",
     )
+    install_error_handlers(app)
 
     # Request-id propagation + per-route latency histogram.
     app.add_middleware(ObservabilityMiddleware)

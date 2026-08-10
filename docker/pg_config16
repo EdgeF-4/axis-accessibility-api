@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# Alpine's unversioned pg_config follows its newest libpq package even when a
+# versioned PostgreSQL development package is selected. Translate only the
+# server-major path segments so the extension builds and installs for 16.
+/usr/bin/pg_config "$@" | sed \
+    -e 's|postgresql18|postgresql16|g' \
+    -e 's|/postgresql/18/server|/postgresql/16/server|g'

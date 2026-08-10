@@ -18,10 +18,13 @@ from pydantic import SecretStr
 from axis.auth.jwt import JWTError, decode_access_token, issue_access_token
 from axis.config import Settings
 
+_TEST_SIGNING_MATERIAL = "t" * 48
+_WRONG_SIGNING_MATERIAL = "w" * 48
+
 
 def _settings(**overrides: object) -> Settings:
     base: dict[str, object] = {
-        "jwt_secret": SecretStr("test-secret"),
+        "jwt_secret": SecretStr(_TEST_SIGNING_MATERIAL),
         "jwt_alg": "HS256",
         "jwt_issuer": "axis.test",
         "jwt_audience": "axis-api",
@@ -47,7 +50,7 @@ def test_issue_then_decode_round_trips_scopes_and_subject() -> None:
 
 def test_wrong_secret_rejected() -> None:
     s = _settings()
-    bad_secret = _settings(jwt_secret=SecretStr("evil"))
+    bad_secret = _settings(jwt_secret=SecretStr(_WRONG_SIGNING_MATERIAL))
     token, _ = issue_access_token(subject_id=uuid4(), scopes=[], settings=s)
     with pytest.raises(JWTError):
         decode_access_token(token, settings=bad_secret)
@@ -84,7 +87,7 @@ def test_tampered_payload_rejected() -> None:
     header, _, signature = token.split(".")
     forged_payload = jwt.encode(
         {"sub": "x", "scopes": ["taxonomy:admin"], "iss": "axis.test", "aud": "axis-api"},
-        "test-secret",
+        _TEST_SIGNING_MATERIAL,
         algorithm="HS256",
     ).split(".")[1]
     forged = f"{header}.{forged_payload}.{signature}"

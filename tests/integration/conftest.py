@@ -14,11 +14,16 @@ in the root conftest.
 
 from __future__ import annotations
 
+import os
+import time
 from collections.abc import (
     AsyncIterator,  # noqa: TC003 -- pytest_asyncio needs runtime visibility on fixture return types
+    Iterator,  # noqa: TC003 -- pytest runtime requirement
 )
 
+import pytest
 import pytest_asyncio
+import redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -42,6 +47,42 @@ _TABLES_TO_TRUNCATE = (
     "users",
     "venues",
 )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _redis_broker() -> Iterator[None]:
+    """Provide the broker required by the real HTTP enqueue path."""
+    if os.environ.get("AXIS_REDIS_URL"):
+        yield
+        return
+    if os.environ.get("AXIS_TEST_DISABLE_DOCKER") == "1":
+        pytest.fail("integration tests need AXIS_REDIS_URL when container startup is disabled")
+
+    from testcontainers.core.container import DockerContainer
+
+    image = "redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99"
+    container = DockerContainer(image).with_exposed_ports(6379)
+    container.start()
+    url = f"redis://127.0.0.1:{container.get_exposed_port(6379)}/0"
+    client = redis.Redis.from_url(url, socket_connect_timeout=0.5)
+    try:
+        for _ in range(50):
+            try:
+                if client.ping():
+                    break
+            except redis.RedisError:
+                time.sleep(0.1)
+        else:
+            pytest.fail("broker container did not become ready")
+        os.environ["AXIS_REDIS_URL"] = url
+        from axis.config import reset_settings_cache
+
+        reset_settings_cache()
+        yield
+    finally:
+        client.close()
+        os.environ.pop("AXIS_REDIS_URL", None)
+        container.stop()
 
 
 @pytest_asyncio.fixture(autouse=True)

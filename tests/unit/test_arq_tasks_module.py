@@ -19,8 +19,7 @@ def test_worker_settings_has_a_job_timeout() -> None:
 
 
 def test_worker_settings_redis_url_from_settings() -> None:
-    cfg = tasks_mod.WorkerSettings.get_redis_settings()
-    assert "url" in cfg
-    url = cfg["url"]
-    assert isinstance(url, str)
-    assert url.startswith("redis://")
+    cfg = tasks_mod.WorkerSettings.redis_settings
+    assert cfg.host
+    assert cfg.port > 0
+    assert cfg.database >= 0

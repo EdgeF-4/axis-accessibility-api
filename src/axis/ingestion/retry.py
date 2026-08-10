@@ -47,7 +47,7 @@ async def with_retry[T](
     pure-exponential schedule.
     """
     if max_attempts < 1:
-        raise ValueError("max_attempts must be >= 1")
+        raise ValueError("max_attempts must be >= 1. Next: configure at least one attempt.")
     last_exc: BaseException | None = None
     for attempt in range(1, max_attempts + 1):
         try:

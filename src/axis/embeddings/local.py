@@ -40,7 +40,8 @@ async def _get_model(model_name: str) -> Any:
         if dim != EMBEDDING_DIM:
             raise RuntimeError(
                 f"model {model_name!r} produces {dim}-dim vectors; "
-                f"AXIS schema is {EMBEDDING_DIM}-dim (ADR-0004)"
+                f"AXIS schema is {EMBEDDING_DIM}-dim (ADR-0004). "
+                "Next: restore the recorded model or add a migration and a new decision record."
             )
         _MODEL = loaded
         return _MODEL

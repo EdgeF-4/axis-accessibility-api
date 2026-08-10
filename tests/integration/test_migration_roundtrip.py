@@ -7,6 +7,7 @@ bug. This test catches it before we ship a v1.
 from __future__ import annotations
 
 import asyncio
+from uuid import uuid4
 
 import pytest
 from alembic import command
@@ -25,6 +26,83 @@ async def test_upgrade_then_downgrade_then_upgrade(postgres_url: str) -> None:
 
     # alembic env.py drives the migrations through its own asyncio.run(...) loop;
     # call it from a worker thread so it does not collide with pytest-asyncio's.
+    await asyncio.to_thread(command.upgrade, cfg, "head")
+
+    # Exercise the supported per-venue key reuse before proving downgrade.
+    first_venue = uuid4()
+    second_venue = uuid4()
+    first_duplicate_id, second_duplicate_id = sorted((uuid4(), uuid4()))
+    printable_collision_key = f"rollback:{second_duplicate_id}"
+    engine = create_async_engine(postgres_url, future=True)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "INSERT INTO venues "
+                    "(id, name, venue_type, country_code, source_metadata) "
+                    "VALUES (:id, :name, 'hotel', 'DE', '{}'::jsonb)"
+                ),
+                [
+                    {"id": first_venue, "name": "Migration venue one"},
+                    {"id": second_venue, "name": "Migration venue two"},
+                ],
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO ingestion_jobs "
+                    "(id, venue_id, idempotency_key, status, input) "
+                    "VALUES (:id, :venue_id, 'shared-key', 'queued', '{}'::jsonb)"
+                ),
+                [
+                    {"id": first_duplicate_id, "venue_id": first_venue},
+                    {"id": second_duplicate_id, "venue_id": second_venue},
+                ],
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO ingestion_jobs "
+                    "(id, venue_id, idempotency_key, status, input) "
+                    "VALUES (:id, :venue_id, 'unique-key', 'queued', '{}'::jsonb)"
+                ),
+                {"id": uuid4(), "venue_id": first_venue},
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO ingestion_jobs "
+                    "(id, venue_id, idempotency_key, status, input) "
+                    "VALUES (:id, :venue_id, :key, 'queued', '{}'::jsonb)"
+                ),
+                {
+                    "id": uuid4(),
+                    "venue_id": first_venue,
+                    "key": printable_collision_key,
+                },
+            )
+    finally:
+        await engine.dispose()
+
+    await asyncio.to_thread(command.downgrade, cfg, "0003")
+    engine = create_async_engine(postgres_url, future=True)
+    try:
+        async with engine.connect() as conn:
+            total, distinct_keys, preserved_unique, preserved_collision = (
+                await conn.execute(
+                    text(
+                        "SELECT COUNT(*), COUNT(DISTINCT idempotency_key), "
+                        "COUNT(*) FILTER (WHERE idempotency_key = 'unique-key'), "
+                        "COUNT(*) FILTER (WHERE idempotency_key = :collision_key) "
+                        "FROM ingestion_jobs"
+                    ),
+                    {"collision_key": printable_collision_key},
+                )
+            ).one()
+            assert total == 4
+            assert distinct_keys == 4
+            assert preserved_unique == 1
+            assert preserved_collision == 1
+    finally:
+        await engine.dispose()
+
     await asyncio.to_thread(command.upgrade, cfg, "head")
     await asyncio.to_thread(command.downgrade, cfg, "base")
     await asyncio.to_thread(command.upgrade, cfg, "head")

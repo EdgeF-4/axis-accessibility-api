@@ -1,71 +1,123 @@
 # =============================================================================
-# AXIS — local stack.
-#
-# Phase 3 brings the api service online; the worker lands in Phase 4.
+# AXIS local reference stack.
 #
 # Usage:
-#   docker compose up -d                  # full stack
+#   docker compose up -d --build --wait   # full stack
 #   docker compose up -d db redis         # data plane only
 #   docker compose logs -f api
 # =============================================================================
 name: axis
 
 services:
+  migrate:
+    build:
+      context: .
+      target: runtime
+    command: ["python", "-m", "axis.bootstrap"]
+    environment:
+      AXIS_ENV: development
+      AXIS_DB_DSN: postgresql+asyncpg://${POSTGRES_USER:-axis}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD as shown in README}@db:5432/${POSTGRES_DB:-axis}
+      AXIS_DEMO_USER_EMAIL: ${AXIS_DEMO_USER_EMAIL:-}
+      AXIS_DEMO_USER_PASSWORD: ${AXIS_DEMO_USER_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: "no"
+
   api:
     build:
       context: .
       target: runtime
-    container_name: axis-api
     environment:
       AXIS_ENV: ${AXIS_ENV:-development}
       AXIS_LOG_LEVEL: ${AXIS_LOG_LEVEL:-INFO}
-      AXIS_DB_DSN: postgresql+asyncpg://${POSTGRES_USER:-axis}:${POSTGRES_PASSWORD:-axis}@db:5432/${POSTGRES_DB:-axis}
+      AXIS_DB_DSN: postgresql+asyncpg://${POSTGRES_USER:-axis}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD as shown in README}@db:5432/${POSTGRES_DB:-axis}
       AXIS_REDIS_URL: redis://redis:6379/0
-      AXIS_JWT_SECRET: ${AXIS_JWT_SECRET:-dev-only-replace-with-a-real-secret-of-32-or-more-bytes}
+      AXIS_DEMO_USER_EMAIL: ${AXIS_DEMO_USER_EMAIL:-}
+      AXIS_DEMO_USER_PASSWORD: ${AXIS_DEMO_USER_PASSWORD:-}
+      AXIS_JWT_SECRET: ${AXIS_JWT_SECRET:?set AXIS_JWT_SECRET as shown in README}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
-      - "${AXIS_PORT:-8000}:8000"
+      - "127.0.0.1:${AXIS_HOST_PORT:-18000}:8000"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
 
   worker:
     build:
       context: .
       target: runtime
-    container_name: axis-worker
     command: ["arq", "axis.ingestion.tasks.WorkerSettings"]
     environment:
       AXIS_ENV: ${AXIS_ENV:-development}
       AXIS_LOG_LEVEL: ${AXIS_LOG_LEVEL:-INFO}
-      AXIS_DB_DSN: postgresql+asyncpg://${POSTGRES_USER:-axis}:${POSTGRES_PASSWORD:-axis}@db:5432/${POSTGRES_DB:-axis}
+      AXIS_DB_DSN: postgresql+asyncpg://${POSTGRES_USER:-axis}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD as shown in README}@db:5432/${POSTGRES_DB:-axis}
       AXIS_REDIS_URL: redis://redis:6379/0
-      AXIS_JWT_SECRET: ${AXIS_JWT_SECRET:-dev-only-replace-with-a-real-secret-of-32-or-more-bytes}
+      AXIS_DEMO_USER_EMAIL: ${AXIS_DEMO_USER_EMAIL:-}
+      AXIS_DEMO_USER_PASSWORD: ${AXIS_DEMO_USER_PASSWORD:-}
+      AXIS_JWT_SECRET: ${AXIS_JWT_SECRET:?set AXIS_JWT_SECRET as shown in README}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "arq", "--check", "axis.ingestion.tasks.WorkerSettings"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
 
   db:
-    # pgvector image bundles Postgres 16 + the pgvector extension required by
-    # the semantic-search path (ADR-0001). Avoids hand-rolling an init script.
-    image: pgvector/pgvector:pg16
-    container_name: axis-db
+    # Build the pinned PostgreSQL 16 and pgvector 0.8.6 runtime defined in
+    # Dockerfile.pgvector. The Alpine runtime avoids the known findings in the
+    # common Debian image while preserving its UID 999 volume ownership and
+    # the extension contract (ADR-0001).
+    build:
+      context: .
+      dockerfile: Dockerfile.pgvector
+      target: runtime
+    image: axis-pgvector:0.8.6-pg16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-axis}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-axis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD as shown in README}
       POSTGRES_DB: ${POSTGRES_DB:-axis}
       # Required by pgvector for HNSW index builds on larger embedding sets.
       POSTGRES_INITDB_ARGS: "--data-checksums"
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - axis_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -77,8 +129,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7-alpine
-    container_name: axis-redis
+    image: redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
     command:
       - redis-server
       - --save
@@ -86,8 +137,6 @@ services:
       - "1000"
       - --appendonly
       - "yes"
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - axis_redisdata:/data
     healthcheck:
@@ -99,6 +148,6 @@ services:
 
 volumes:
   axis_pgdata:
-    name: axis_pgdata
+    name: ${AXIS_PG_VOLUME_NAME:-axis_pgdata}
   axis_redisdata:
-    name: axis_redisdata
+    name: ${AXIS_REDIS_VOLUME_NAME:-axis_redisdata}

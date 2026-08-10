@@ -36,7 +36,7 @@ from axis.db.models.enums import PROVENANCE_ENUM, Provenance, enum_values
 from axis.db.models.mixins import TimestampMixin
 from axis.ids import new_id
 
-EMBEDDING_DIMENSIONS: int = 384  # all-MiniLM-L6-v2; locked in upcoming ADR-0004.
+EMBEDDING_DIMENSIONS: int = 384  # Stable width; provider space is migration-versioned.
 
 
 class Datapoint(Base, TimestampMixin):

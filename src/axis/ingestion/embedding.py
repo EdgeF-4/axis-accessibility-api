@@ -1,9 +1,9 @@
 """Embedding stage of the ingestion pipeline.
 
-For every datapoint that the persist stage just wrote (live + ai_extraction
-provenance, ingestion_job_id pointing at the current job), we generate a
-short natural-language summary and embed it. The result is stored in
-``datapoints.embedding``.
+For every live datapoint on the ingested venue that lacks a vector, we
+generate a short lexical summary and embed it. Venue-wide selection lets a
+normal re-ingestion rebuild derived vectors invalidated by a migration even
+when reconciliation finds that the underlying fact is unchanged.
 """
 
 from __future__ import annotations
@@ -35,22 +35,23 @@ def render_embedding_text(*, attribute_label: str, value: object, evidence: str 
     return " ".join(parts)
 
 
-async def embed_job_datapoints(
+async def embed_venue_datapoints(
     session: AsyncSession,
     *,
-    job_id: UUID,
+    venue_id: UUID,
     provider: EmbeddingProvider,
 ) -> int:
-    """Embed every datapoint produced by ``job_id`` that still lacks one.
+    """Embed every live datapoint for ``venue_id`` that still lacks one.
 
-    Returns the count of datapoints embedded. Idempotent: re-running this
-    function on the same job is a no-op once embeddings are present.
+    Returns the count embedded. The operation is idempotent once all live
+    datapoints on the venue have vectors.
     """
     stmt = (
         select(Datapoint, TaxonomyAttribute)
         .join(TaxonomyAttribute, TaxonomyAttribute.id == Datapoint.attribute_id)
         .where(
-            Datapoint.ingestion_job_id == job_id,
+            Datapoint.venue_id == venue_id,
+            Datapoint.superseded_by_id.is_(None),
             Datapoint.embedding.is_(None),
         )
     )
