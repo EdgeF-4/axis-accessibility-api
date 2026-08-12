@@ -266,6 +266,30 @@ curl --fail --silent "$AXIS_URL/api/v1/readyz"
 Repeat the original request with the same `Idempotency-Key`.
 The durable job row prevents a duplicate job.
 
+### Compose reports that the worker is unhealthy
+
+Error:
+
+```text
+container axis-worker-1 is unhealthy
+```
+
+Cause:
+
+The worker cannot update its Redis health record, or Redis is not responding
+within the bounded healthcheck window.
+
+Fix:
+
+```bash
+docker compose logs worker redis
+docker compose exec worker arq --check axis.ingestion.tasks.WorkerSettings
+docker compose up -d redis worker --wait
+```
+
+The check must report `Health check successful`.
+If it does not, follow the Redis error in the worker log before retrying.
+
 ### A worker job reaches the DLQ
 
 Error:

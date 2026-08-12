@@ -96,7 +96,10 @@ services:
     healthcheck:
       test: ["CMD", "arq", "--check", "axis.ingestion.tasks.WorkerSettings"]
       interval: 10s
-      timeout: 3s
+      # The check waits for Redis and consistently needs 4 to 5 seconds on a
+      # constrained cold host. A 10-second budget still fails quickly while
+      # avoiding false unhealthy results during the five-minute proof.
+      timeout: 10s
       retries: 5
       start_period: 10s
     restart: unless-stopped
