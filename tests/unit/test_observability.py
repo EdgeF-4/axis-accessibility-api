@@ -13,7 +13,6 @@ from axis.observability.logging import (
 from axis.observability.metrics import (
     record_http_request,
     record_ingestion_outcome,
-    record_tokens,
     set_breaker_state,
 )
 from axis.observability.tracing import configure_tracing, get_tracer
@@ -71,11 +70,6 @@ def test_set_breaker_state_for_each_value() -> None:
     set_breaker_state("closed")
     set_breaker_state("open")
     set_breaker_state("half_open")
-
-
-def test_record_tokens_no_op_on_zero() -> None:
-    record_tokens(input_tokens=0, output_tokens=0)
-    record_tokens(input_tokens=4, output_tokens=2)
 
 
 # ---------------------------------------------------------------------------

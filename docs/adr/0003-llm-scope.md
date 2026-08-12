@@ -1,4 +1,11 @@
-# ADR-0003 — LLM scope: extraction only
+# ADR-0003: Superseded extraction plan
+
+This record is superseded by
+[ADR-0005](0005-verified-reference-mode.md).
+The repository now ships only the bounded deterministic extractor. Teams that
+need broader language coverage must add and evaluate a separate adapter.
+
+<!--
 
 - **Status:** Accepted
 - **Date:** 2026-05-28
@@ -93,3 +100,5 @@ The boundary is enforced two ways:
 - High. Any decision the model is given today can be added without
   touching the persistence path, because the contract is the
   `ExtractorProvider` shape, not the provider's implementation.
+
+-->

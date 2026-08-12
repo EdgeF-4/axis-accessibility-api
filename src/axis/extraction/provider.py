@@ -1,10 +1,9 @@
 """The :class:`ExtractorProvider` Protocol and the immutable taxonomy
 snapshot the pipeline hands to every extraction.
 
-The snapshot is the model's prompt context: the list of attribute keys it
-is allowed to emit, along with their value-types. It is captured once per
-job at the moment the job is dequeued, so a taxonomy change mid-batch
-does not produce inconsistent outputs.
+The snapshot is the extractor's closed vocabulary: the attribute keys it may
+emit and their value types. It is captured once when a job is dequeued, so a
+taxonomy change mid-batch does not produce inconsistent outputs.
 """
 
 from __future__ import annotations
@@ -47,13 +46,13 @@ class TaxonomySnapshot:
 
 @runtime_checkable
 class ExtractorProvider(Protocol):
-    """Provider contract — fuzzy text in, strict candidates out."""
+    """Provider-neutral contract: bounded text in, strict candidates out."""
 
     async def extract(self, *, text: str, taxonomy: TaxonomySnapshot) -> ExtractionResult:
         """Return candidate datapoints for ``text`` constrained by ``taxonomy``.
 
-        Implementations must never raise; transient provider failures should
-        be surfaced as :class:`axis.ingestion.retry.RetryableProviderError`
-        so the worker's backoff + circuit breaker take effect.
+        A replaceable implementation may surface transient failures as
+        :class:`axis.ingestion.retry.RetryableProviderError` so the worker's
+        backoff and circuit breaker take effect.
         """
         ...

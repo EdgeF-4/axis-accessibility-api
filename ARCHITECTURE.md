@@ -2,9 +2,8 @@
 
 ## Status
 
-This document describes the runtime that is exercised by the local
-walkthrough and test suite. Earlier target architecture is retained below as
-historical context, but it is not a statement of current capability.
+This document describes the runtime exercised by the local walkthrough and
+test suite.
 
 ## Runtime boundary
 
@@ -38,10 +37,9 @@ existing job; using the same key for another venue creates a separate job.
 
 ## Extension boundaries
 
-Extractor and embedding interfaces remain replaceable. An external extraction
-adapter exists and is stub-tested, but the default worker does not select it.
-The current reference runtime does not load a language model or a local
-inference model.
+Extractor and embedding interfaces remain replaceable, but this repository
+ships only deterministic implementations. The worker performs no outbound
+extraction or inference call.
 
 ## Security and operations
 
@@ -57,14 +55,11 @@ identity lifecycle remain the deployer's responsibility.
 ## Decision records
 
 [ADR-0005](docs/adr/0005-verified-reference-mode.md) records the verified
-reference mode and supersedes runtime claims in ADR-0003 and ADR-0004. Older
-records explain earlier design intent and must not be read as current runtime
-evidence.
+reference mode and supersedes the earlier extraction and embedding plans.
 
-<!-- Historical target architecture retained for provenance. It is not a
-current capability statement.
+<!--
 
-# AXIS — Architecture
+# Archived architecture draft
 
 > **Status:** authoritative — every component in this repo MUST trace back to a
 > claim made here. If reality drifts from this document, this document is

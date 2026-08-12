@@ -1,4 +1,11 @@
-# ADR-0004 — Embeddings: local sentence-transformers, 384 dimensions
+# ADR-0004: Superseded ranking plan
+
+This record is superseded by
+[ADR-0005](0005-verified-reference-mode.md).
+The verified runtime uses dependency-free lexical feature hashing and does not
+ship an inference package.
+
+<!--
 
 - **Status:** Accepted
 - **Date:** 2026-05-28
@@ -79,3 +86,5 @@ Phase-1 schema; this ADR is the formal lock).
 - Low cost. The provider Protocol means a swap is one new file plus a
   migration that recreates the column with the new dimension (and a
   one-time backfill). No production-data path changes.
+
+-->

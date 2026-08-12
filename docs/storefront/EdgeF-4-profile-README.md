@@ -1,4 +1,10 @@
-# EdgeF-4
+# Archived profile draft
+
+This draft is superseded by the executable repository README. The current
+product is an offline accessibility-fact contract lab with deterministic
+extraction and lexical ranking.
+
+<!--
 
 > **Backend engineer building production data and AI systems.** I build
 > production data + AI systems: schema-first, typed end-to-end, observable,
@@ -58,3 +64,5 @@ contracts, embedding-quality benchmarks.
 
 [Profile on GitHub](https://github.com/EdgeF-4) · MIT-licensed work ·
 contracts welcome.
+
+-->

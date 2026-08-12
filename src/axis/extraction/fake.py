@@ -1,9 +1,8 @@
 """Deterministic ``ExtractorProvider`` for tests.
 
 Tests inject a :class:`FakeExtractor` configured with a fixed
-text→candidates mapping. The pipeline can therefore be exercised end-to-
-end against a real Postgres without any network call to Anthropic and
-without exposing tests to model non-determinism.
+text-to-candidates mapping. The pipeline can therefore be exercised end to
+end against a real database without any network call or nondeterminism.
 """
 
 from __future__ import annotations
@@ -52,6 +51,4 @@ class FakeExtractor:
             candidates=chosen,
             unknown_attributes=list(self.unknowns),
             model_name="fake",
-            tokens_in=len(text) // 4,
-            tokens_out=len(chosen) * 12,
         )

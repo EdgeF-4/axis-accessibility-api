@@ -24,10 +24,10 @@ The supported default is a deterministic, local reference workflow:
 - Job submission commits before enqueueing and reports broker failure.
 - Idempotency keys are unique within a venue, not across unrelated venues.
 
-The existing external adapter remains an extension point. It is not selected
-by the default worker. The compatibility route containing `semantic` in its
-path is documented as lexical until a separately verified semantic provider
-is introduced.
+The provider-neutral interface remains an extension point, but no live adapter
+ships in this repository. The compatibility route containing `semantic` in
+its path is documented as lexical unless a separately verified ranker is
+introduced.
 
 ## Alternatives considered
 

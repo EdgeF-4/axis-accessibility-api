@@ -1,9 +1,4 @@
-"""Embedding adapters — Protocol + local + fake.
-
-See ADR-0004. ``LocalEmbedder`` loads the sentence-transformers model
-lazily on first call; ``FakeEmbedder`` produces deterministic hash-derived
-vectors for tests.
-"""
+"""Provider-neutral embedding contracts and deterministic implementations."""
 
 from __future__ import annotations
 

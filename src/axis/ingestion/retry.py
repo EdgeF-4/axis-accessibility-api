@@ -22,14 +22,10 @@ T = TypeVar("T")
 
 
 class RetryableProviderError(Exception):
-    """Mark a failure as worth retrying.
-
-    The Anthropic adapter wraps SDK exceptions (RateLimitError, APIStatusError
-    with 5xx, APIConnectionError, APITimeoutError) in this class so the
-    retry layer can pattern-match without depending on the SDK.
-    """
+    """Mark a replaceable extractor failure as worth retrying."""
 
 
+# Retry policy remains independent from any transport library.
 async def with_retry[T](
     work: Callable[[], Awaitable[T]],
     *,

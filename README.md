@@ -143,9 +143,10 @@ It does not understand arbitrary paraphrases or general venue prose.
 The compatibility route `/venues/search/semantic` is lexical feature hashing.
 It does not infer semantic meaning.
 
-An external extraction adapter exists and is stub-tested.
-The default worker does not select it.
-No paid or live provider call is part of the proof.
+No live or paid extraction adapter is included.
+The worker always selects the bounded deterministic extractor.
+Teams that need broader language coverage must implement and evaluate a
+separate adapter behind the provider-neutral contract.
 
 Do not use this repository when you need:
 
@@ -386,13 +387,11 @@ Decision records are in [docs/adr](./docs/adr/).
 
 MIT. See [LICENSE](./LICENSE).
 
-<!-- Legacy design narrative retained in source history below. It is hidden
-from rendered buyers because several roadmap statements predate the verified
-runtime described above.
+<!--
 
-# AXIS — Accessibility Intelligence API
+# Archived draft
 
-> **The structured-data and AI-extraction layer behind disability-aware search.**
+> **An earlier product draft retained only while the current reference was rebuilt.**
 > Turn unstructured venue prose into a typed, queryable accessibility taxonomy —
 > with provenance, confidence, reconciliation, and semantic search.
 

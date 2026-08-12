@@ -6,8 +6,6 @@ the architecture explicitly rules out:
 * Authorization decisions must flow through ``require_scope`` (a single
   enforcement point). Scattering ``if principal.scopes`` or
   ``if user.is_admin`` checks defeats the contract.
-* The Anthropic SDK is allowed only in :mod:`axis.extraction.*` (added
-  in Phase 4) — this test is forward-compatible.
 * The framework-free :mod:`axis.domain` must not import FastAPI or
   SQLAlchemy.
 """
@@ -50,26 +48,6 @@ def test_no_inline_scope_checks_outside_auth_or_deps() -> None:
             bad.append(f"{path.relative_to(SRC.parent.parent)}:{line_no}: {match.group(0)}")
     assert not bad, (
         "Authorization decisions must use require_scope(). Inline checks found:\n" + "\n".join(bad)
-    )
-
-
-# ---------------------------------------------------------------------------
-# Anthropic SDK is locked to the extraction adapter.
-# ---------------------------------------------------------------------------
-
-
-def test_anthropic_import_only_in_extraction() -> None:
-    allowed_prefix = str((SRC / "extraction").resolve())
-    bad: list[str] = []
-    pattern = re.compile(r"^\s*(?:from\s+anthropic|import\s+anthropic)\b", re.MULTILINE)
-    for path in _python_files():
-        if str(path.resolve()).startswith(allowed_prefix):
-            continue
-        text = path.read_text(encoding="utf-8")
-        if pattern.search(text):
-            bad.append(str(path.relative_to(SRC.parent.parent)))
-    assert not bad, "Anthropic SDK is restricted to axis.extraction.*. Found in:\n  " + "\n  ".join(
-        bad
     )
 
 

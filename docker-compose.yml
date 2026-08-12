@@ -44,7 +44,6 @@ services:
       AXIS_DEMO_USER_EMAIL: ${AXIS_DEMO_USER_EMAIL:-}
       AXIS_DEMO_USER_PASSWORD: ${AXIS_DEMO_USER_PASSWORD:-}
       AXIS_JWT_SECRET: ${AXIS_JWT_SECRET:?set AXIS_JWT_SECRET as shown in README}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:${AXIS_HOST_PORT:-18000}:8000"
     depends_on:
@@ -77,7 +76,6 @@ services:
       AXIS_DEMO_USER_EMAIL: ${AXIS_DEMO_USER_EMAIL:-}
       AXIS_DEMO_USER_PASSWORD: ${AXIS_DEMO_USER_PASSWORD:-}
       AXIS_JWT_SECRET: ${AXIS_JWT_SECRET:?set AXIS_JWT_SECRET as shown in README}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

@@ -2,8 +2,7 @@
 
 Uses a 64-bit hash of the input string as a seed for a small numpy-free
 PRNG that fills a 384-dimensional vector. Vectors are L2-normalised so
-cosine similarity is a 1-to-1 mapping with dot product — the same
-property the production sentence-transformers model offers.
+cosine similarity is a one-to-one mapping with dot product.
 
 Identical strings produce identical vectors. Similar strings (sharing
 prefixes or substrings) do **not** produce similar vectors; this is by

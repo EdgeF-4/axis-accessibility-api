@@ -16,7 +16,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "EdgeF-4", email = "EdgeF-4@users.noreply.github.com" }]
-keywords = ["accessibility", "fastapi", "ai", "pgvector", "ingestion", "taxonomy"]
+keywords = ["accessibility", "fastapi", "pgvector", "ingestion", "taxonomy"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Framework :: FastAPI",
@@ -49,8 +49,6 @@ dependencies = [
   # --- broker / cache / jobs ---
   "redis>=5.3.1,<6.0",  # latest line supported by current arq
   "arq>=0.28,<0.29",
-  # --- LLM provider ---
-  "anthropic>=0.34,<1.0",
   # --- observability ---
   "structlog>=26.1,<27",
   "opentelemetry-api>=1.25,<2.0",
@@ -176,17 +174,12 @@ module = [
   "arq.*",
   "pgvector.*",
   "testcontainers.*",
-  "sentence_transformers",
-  "sentence_transformers.*",
 ]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
-# The dynamic-alias warning fires on AliasChoices (used to honour
-# ANTHROPIC_API_KEY without the AXIS_ prefix); pydantic-settings handles
-# the runtime correctly, so the warning is noise.
 warn_required_dynamic_aliases = false
 
 # -----------------------------------------------------------------------------

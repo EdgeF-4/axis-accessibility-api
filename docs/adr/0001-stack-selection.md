@@ -1,4 +1,12 @@
-# ADR-0001 — Stack Selection
+# ADR-0001: Initial stack selection
+
+This record is superseded by
+[ADR-0005](0005-verified-reference-mode.md).
+The verified runtime now ships a deterministic, offline extractor and lexical
+feature hashing. No live inference adapter or local inference package is
+included.
+
+<!--
 
 - **Status:** Accepted
 - **Date:** 2026-05-28
@@ -114,5 +122,7 @@ that supersedes this one.
 - Web framework, ORM, DB: high cost to swap; treated as terminal choices.
 - Broker, rate limiter, observability sink: medium cost; documented swap
   paths.
-- LLM provider, embedding provider: low cost behind their adapters; a swap
-  is one new file + one config change.
+- Earlier extraction and ranking choices are retained below only as a
+  superseded decision record.
+
+-->

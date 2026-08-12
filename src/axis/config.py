@@ -1,8 +1,7 @@
 """Runtime configuration.
 
-Single source of truth for every value AXIS reads from the environment. All
-fields are prefixed `AXIS_` except where an external convention (e.g.
-`ANTHROPIC_API_KEY`) wins, in which case the override is explicit.
+Single source of truth for every value AXIS reads from the environment.
+Application fields use the ``AXIS_`` prefix.
 
 The settings object is constructed via :func:`get_settings`, which caches a
 single immutable instance for the process. Tests reach in by clearing the
@@ -14,7 +13,7 @@ from __future__ import annotations
 import functools
 from typing import Literal, Self
 
-from pydantic import AliasChoices, Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -52,12 +51,7 @@ class Settings(BaseSettings):
     jwt_issuer: str = "axis.local"
     jwt_audience: str = "axis-api"
 
-    # --- anthropic / extraction ---
-    anthropic_api_key: SecretStr = Field(
-        default=SecretStr(""),
-        validation_alias=AliasChoices("ANTHROPIC_API_KEY", "AXIS_ANTHROPIC_API_KEY"),
-    )
-    extraction_model: str = "claude-opus-4-7"
+    # Deterministic extraction routing.
     extraction_persist_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
     extraction_review_threshold: float = Field(default=0.50, ge=0.0, le=1.0)
 

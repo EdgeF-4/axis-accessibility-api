@@ -3,7 +3,7 @@
 Five stages (ARCHITECTURE.md §5.1), each idempotent, observable, retryable:
 
 1. **Ingest** — upsert :class:`IngestionJob` by ``idempotency_key``.
-2. **Extract** — :class:`ExtractorProvider.extract` (Anthropic adapter or fake).
+2. **Extract** with the bounded deterministic rule contract.
 3. **Validate** — filter candidates against the active taxonomy.
 4. **Score & route** — confidence ≥ persist threshold → datapoint;
    review threshold ≤ confidence < persist → :class:`ReviewItem`; below

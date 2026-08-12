@@ -6,8 +6,6 @@ The metric set is small and stable so dashboards don't fight cardinality:
 - ``axis_http_request_duration_seconds{method, path}`` — latency histogram
 - ``axis_ingestion_outcomes_total{outcome}`` — persisted/reviewed/dropped/…
 - ``axis_circuit_breaker_state{state}`` — 1 for the current breaker state, 0 else
-- ``axis_extraction_tokens_total{direction}`` — input / output tokens used by Anthropic
-
 Cardinality discipline: ``path`` is the registered route path (not the
 raw URL), so each route contributes O(1) label combinations.
 """
@@ -46,11 +44,6 @@ _BREAKER_STATE = Gauge(
     "Provider circuit breaker — 1 for the named state, 0 otherwise.",
     labelnames=("state",),
 )
-_TOKENS = Counter(
-    "axis_extraction_tokens_total",
-    "Tokens spent on the extraction provider.",
-    labelnames=("direction",),
-)
 
 
 def record_http_request(*, method: str, path: str, status: int, duration_s: float) -> None:
@@ -69,13 +62,6 @@ def set_breaker_state(state: str) -> None:
     """Update the breaker gauge to reflect the named state."""
     for s in ("closed", "open", "half_open"):
         _BREAKER_STATE.labels(state=s).set(1 if s == state else 0)
-
-
-def record_tokens(*, input_tokens: int, output_tokens: int) -> None:
-    if input_tokens:
-        _TOKENS.labels(direction="input").inc(input_tokens)
-    if output_tokens:
-        _TOKENS.labels(direction="output").inc(output_tokens)
 
 
 def metrics_response() -> Response:

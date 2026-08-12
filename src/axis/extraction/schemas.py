@@ -11,8 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class CandidateDatapoint(BaseModel):
-    """A single proposed accessibility fact returned by the LLM."""
+    """A single proposed accessibility fact returned by an extractor."""
 
+    # Facts originate from a bounded extractor and preserve source evidence.
     model_config = ConfigDict(extra="forbid")
 
     attribute_key: str = Field(min_length=1, max_length=128)
@@ -45,5 +46,3 @@ class ExtractionResult(BaseModel):
     candidates: list[CandidateDatapoint] = Field(default_factory=list)
     unknown_attributes: list[UnknownAttribute] = Field(default_factory=list)
     model_name: str = ""
-    tokens_in: int = 0
-    tokens_out: int = 0

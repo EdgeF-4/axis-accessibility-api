@@ -1,4 +1,4 @@
-"""Process-local circuit breaker for the LLM provider.
+"""Process-local circuit breaker for replaceable extractor failures.
 
 States: CLOSED → OPEN (after ``fails_to_open`` failures within
 ``window_seconds``) → HALF_OPEN (after ``open_seconds`` elapse) → CLOSED
