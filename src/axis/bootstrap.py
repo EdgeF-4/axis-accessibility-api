@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 
 from alembic import command
 from alembic.config import Config
@@ -55,13 +56,34 @@ async def seed_runtime() -> None:
             session.add(RoleAssignment(user_id=user.id, role_id=editor.id))
 
 
-def main() -> None:
+def main() -> int:
     """Run the one-shot database bootstrap."""
-    apply_migrations()
-    asyncio.run(seed_runtime())
-    asyncio.run(dispose_engine())
+    try:
+        apply_migrations()
+        asyncio.run(seed_runtime())
+    except Exception as exc:
+        detail = str(exc).strip() or exc.__class__.__name__
+        if "next:" not in detail.lower():
+            detail = (
+                f"{detail}. Next: verify AXIS_DB_DSN, start Postgres, inspect the migrate "
+                "service log, and rerun python -m axis.bootstrap."
+            )
+        print(f"database bootstrap failed: {detail}", file=sys.stderr)
+        return 1
+    finally:
+        try:
+            asyncio.run(dispose_engine())
+        except Exception as exc:
+            print(
+                "database bootstrap cleanup failed: "
+                f"{exc.__class__.__name__}. Next: stop the bootstrap process, verify the "
+                "database is reachable, and rerun python -m axis.bootstrap.",
+                file=sys.stderr,
+            )
+            return 1
     print("database schema and optional walkthrough data are ready")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
