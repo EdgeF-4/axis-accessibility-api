@@ -7,6 +7,7 @@ fail() {
 }
 
 if [ "${1:-}" = "postgres" ]; then
+    : "${PGDATA:?Error: PGDATA is required. Next: set it to a writable data directory and start the stack again.}"
     : "${POSTGRES_PASSWORD:?Error: POSTGRES_PASSWORD is required. Next: set it to a non-empty local value and start the stack again.}"
 
     db_user="${POSTGRES_USER:-postgres}"

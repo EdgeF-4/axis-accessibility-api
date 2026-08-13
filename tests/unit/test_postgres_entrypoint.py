@@ -8,6 +8,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_missing_pgdata_names_next_action() -> None:
+    env = os.environ.copy()
+    env.pop("PGDATA", None)
+    result = subprocess.run(
+        ["/bin/sh", "docker/postgres-entrypoint.sh", "postgres"],
+        cwd=ROOT,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "PGDATA is required" in result.stderr
+    assert "Next:" in result.stderr
+
+
 def test_initdb_failure_names_next_action(tmp_path: Path) -> None:
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
